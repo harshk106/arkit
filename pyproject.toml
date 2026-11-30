@@ -1,0 +1,17 @@
+[project]
+name = "arkit"
+version = "0.1.0"
+description = "Reference implementation of agent reliability engineering: routing, durable execution, trajectory evals, regression gates, drift detection and incident loops."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+ui = ["fastapi", "uvicorn[standard]"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["arkit*"]
