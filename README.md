@@ -1,7 +1,19 @@
 # arkit: agent reliability, end to end
 
-A small, dependency-free reference for the three layers that make agents trustworthy in production,
-wired around one reference agent (plan -> tools -> verify -> retry).
+Most "AI agent" projects show a model doing a task. This shows what it takes to **trust** an
+agent in production: catch a regression before it ships (statistics, not vibes), survive a crash
+mid-run without double-billing or repeating side effects, detect a silently degraded model with
+*no labels available*, and route an incident to mitigation and back — wired around one small
+reference agent (plan → tools → verify → retry), dependency-free, 28 passing tests.
+
+**[Live demo →](#) <!-- fill in after Render deploy --></br>**
+Dashboard streaming the same 5 scenarios below over SSE. Free-tier host: the first load after
+~15 minutes idle wakes a sleeping instance and can take 30–60s — that's the host, not the app.
+
+![Overview](docs/screenshots/overview.png)
+![Evals & regression gate](docs/screenshots/evals.png)
+
+## What's actually implemented
 
 | Layer | What is implemented | Where |
 |---|---|---|
@@ -17,23 +29,24 @@ python -m arkit.demo               # all scenarios; or: evals | durable | cache 
 python scripts/measure_drift_power.py   # false-alarm rate and detection power of the drift detector
 ```
 
-## UI
+## Dashboard
 
 A live dashboard over the same 5 scenarios, streamed over SSE instead of printed to a terminal.
-Two processes:
+Two ways to run it:
 
 ```bash
-python -m pip install -e .[ui]
-python -m arkit.api              # backend on http://127.0.0.1:8000
+# one container, one origin — what the live demo runs
+docker build -t arkit-dashboard .
+docker run -p 8000:8000 arkit-dashboard       # http://localhost:8000
 
-cd frontend
-npm install
-npm run dev                      # frontend on http://localhost:5173, proxies /api to the backend
+# or two dev processes, with hot reload on both sides
+python -m pip install -e .[ui] && python -m arkit.api     # backend on :8000
+cd frontend && npm install && npm run dev                 # frontend on :5173, proxies /api
 ```
 
-The scenarios themselves live in `arkit/scenarios.py` as event-yielding async generators — both
-`arkit.demo` (prints them) and `arkit.api` (streams them as SSE) drive off the same code, so the
-dashboard and the terminal demo can never drift apart.
+The scenarios themselves live in `arkit/scenarios.py` as event-yielding async generators — the
+terminal demo, the API, and the Docker image all drive off the same code, so they can't drift
+apart. `render.yaml` deploys the Docker image as a single free-tier Render web service.
 
 ## Real provider: Ollama
 
@@ -49,7 +62,8 @@ python scripts/try_ollama.py qwen2.5:3b 3    # the real v3-routed agent against 
 Set `ARKIT_LLM=ollama` (and optionally `ARKIT_OLLAMA_MODEL=<name>`, default `qwen2.5:3b`) before
 running `python -m arkit.demo evals` or the dashboard to point the *whole* eval/demo at the real
 model instead of the simulator. That run is 3 configs × 120 tasks — expect it to take a while
-against a local model; `scripts/try_ollama.py` is the fast way to look first.
+against a local model; `scripts/try_ollama.py` is the fast way to look first. (The live demo above
+never does this — it's always `MockLLM`, since there's no Ollama server to reach from a public host.)
 
 **What actually happened running this against `qwen2.5:3b` (9 tasks, 3 per type):** lookup-only
 tasks (single tool call) passed reliably; pure-arithmetic and lookup-then-calculate tasks mostly
